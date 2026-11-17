@@ -1,0 +1,12 @@
+Three services, one network, two named volumes with driver_opts to /home/login/data, secrets, env_file, restart:, depends_on, and build: contexts. Only NGINX publishes 443:443.
+
+mariadb
+wordpress
+nginx
+build contexts
+image: names equal to service names
+restart:
+env_file
+secrets
+the networks: section, the two named volumes with driver_opts pointing to /home/<login>/data/..., and ports: "443:443" on NGINX only. Write it now, and Docker will validate it later.
+

@@ -1,0 +1,1 @@
+MariaDB config. The key setting is bind-address = 0.0.0.0, so WordPress can connect over the Docker network.
