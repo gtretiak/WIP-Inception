@@ -1,7 +1,8 @@
 srcs/.env
 secrets/db_password.txt
 secrets/db_root_password.txt
-secrets/credentials.txt
+secrets/wp_credentials_user.txt
+secrets/wp_credentials_admin.txt
 
 # Prerequisites
 *.d

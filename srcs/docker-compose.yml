@@ -1,30 +1,34 @@
 services:
   mariadb:
-    build: ./requirements/mariadb
-    image: mariadb
-    container_name: mariadb
+    build:
+      context: ./requirements/mariadb
+    image: mariadb:inception
+    container_name: mariadb 
     restart: unless-stopped
     env_file: .env
     secrets: [db_password, db_root_password]
     volumes: [mariadb_data:/var/lib/mysql]
     networks: [inception]
   wordpress:
-    build: ./requirements/wordpress
-    image: wordpress
+    build:
+      context: ./requirements/wordpress
+    image: wordpress:inception
     container_name: wordpress
     restart: unless-stopped
     depends_on: [mariadb]
     env_file: .env
-    secrets: [db_password, credentials, wp_user_password]
+    secrets: [db_password, wp_credentials_user, wp_credentials_admin]
     volumes: [wordpress_data:/var/www/html]
     networks: [inception]
   nginx:
-    build: ./requirements/nginx
-    image: nginx
+    build:
+      context: ./requirements/nginx
+    image: nginx:inception
     container_name: nginx
     restart: unless-stopped
     depends_on: [wordpress]
     ports: ["443:443"]
+    env_file: .env
     volumes: [wordpress_data:/var/www/html]
     networks: [inception]
 
@@ -35,13 +39,23 @@ networks:
 volumes:
   mariadb_data:
     driver: local
-    driver_opts: {type: none, o: bind, device: /home/gtretiak/data/mariadb}
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/${USER}/data/mariadb
   wordpress_data:
     driver: local
-    driver_opts: {type: none, o: bind, device: /home/gtretiak/data/wordpress}
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/${USER}  /data/wordpress
 
 secrets:
-  db_password:      {file: ../secrets/db_password.txt}
-  db_root_password: {file: ../secrets/db_root_password.txt}
-  credentials:      {file: ../secrets/credentials.txt}
-  wp_user_password: {file: ../secrets/wp_user_password.txt}
+  db_password:
+    file: ../secrets/db_password.txt
+  db_root_password:
+    file: ../secrets/db_root_password.txt
+  wp_credentials_user:
+    file: ../secrets/wp_credentials_user.txt
+  wp_credentials_admin:
+    file: ../secrets/wp_credentials_admin.txt

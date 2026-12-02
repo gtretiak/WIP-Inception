@@ -1,1 +1,7 @@
-50-server.cnf: a [mysqld] section with bind-address = 0.0.0.0, port = 3306, datadir = /var/lib/mysql.
+[mysqld] 
+bind-address = 0.0.0.0
+port = 3306
+datadir = /var/lib/mysql
+socket = /var/run/mysql/mysqld.sock
+log-error = /var/log/mysql/error.log
+pid-file = /var/run/mysqld/mysqld.pid

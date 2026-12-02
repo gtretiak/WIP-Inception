@@ -1,17 +1,42 @@
 #!/bin/bash
 set -e
-DB_ROOT_PASS=$(cat /run/secrets/db_root_password)
-DB_PASS=$(cat /run/secrets/db_password)
+echo "Initializing MariaDB database..."
 
+# Check if the database directory exists; if not, initialize the database
 if [ ! -d "/var/lib/mysql/${MYSQL_DATABASE}" ]; then
-    mariadb-install-db --user=mysql --datadir=/var/lib/mysql
-    mariadbd --user=mysql --skip-networking &      # temporary server
-    until mariadb-admin ping --silent; do sleep 1; done
-    mariadb -e "CREATE DATABASE ${MYSQL_DATABASE};
-                CREATE USER '${MYSQL_USER}'@'%' IDENTIFIED BY '${DB_PASS}';
-                GRANT ALL ON ${MYSQL_DATABASE}.* TO '${MYSQL_USER}'@'%';
-                ALTER USER 'root'@'localhost' IDENTIFIED BY '${DB_ROOT_PASS}';
-                FLUSH PRIVILEGES;"
-    mariadb-admin -uroot -p"${DB_ROOT_PASS}" shutdown
+    echo "Initializing database: ${MYSQL_DATABASE} with user: ${MYSQL_USER}"
+    mariadb-install-db --user=mysql --datadir=/var/lib/mysql >/dev/null 2>&1
 fi
-exec mariadbd --user=mysql                          # becomes PID 1
+
+# Start the server (no networking for setup)
+echo "Starting temporary MariaDB server for setup..."
+mysqld --skip-networking --socket=/run/mysqld/mysqld.sock --user=mysql &
+pid="$!"
+
+# Wait for MariaDB to be ready
+echo "Waiting for MariaDB to be ready..."
+until mysqladmin --socket=/run/mysqld/mysqld.sock ping >/dev/null 2>&1; do
+    sleep 1
+done
+echo "MariaDB is ready!"
+
+# Run setup SQL: create database and users
+echo "Running setup SQL..."
+mysql --socket=/run/mysqld/mysqld.sock -u root << EOF
+ALTER USER 'root'@'localhost' IDENTIFIED BY '${MYSQL_ROOT_PASSWORD}';
+CREATE DATABASE IF NOT EXISTS ${MYSQL_DATABASE};
+CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%' IDENTIFIED BY '${MYSQL_PASSWORD}';
+GRANT ALL PRIVILEGES ON ${MYSQL_DATABASE}.* TO '${MYSQL_USER}'@'%';
+FLUSH PRIVILEGES;
+EOF
+
+# Shut down temporary server
+echo "Shutting down temporary MariaDB..."
+mysqladmin --socket=/run/mysqld/mysqld.sock -u root -p"${MYSQL_ROOT_PASSWORD}" shutdown
+
+# Wait for shutdown
+wait "$pid" || true
+
+# Start MariaDB normally (with networking)
+echo "Initialization complete. Starting MariaDB..."
+exec mysqld --user=mysql --datadir=/var/lib/mysql --socket=/run/mysqld/mysqld.sock                        # becomes PID 1

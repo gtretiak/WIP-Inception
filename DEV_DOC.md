@@ -17,10 +17,10 @@
 ├── README.md / USER_DOC.md / DEV_DOC.md
 ├── .gitignore # must list srcs/.env and secrets/
 ├── secrets/ # git-ignored
-│   ├── credentials.txt # WordPress administrator password
+│   ├── wp_credentials_admin.txt # WordPress administrator password
+│   |── wp_credentials_user.txt # password of the WordPress user
 │   ├── db_password.txt # MariaDB password of the WordPress DB user
-│   ├── db_root_password.txt # MariaDB root password
-│   └── wp_user_password.txt # password of the second WordPress user
+│   └── db_root_password.txt # MariaDB root password
 └── srcs/
     ├── docker-compose.yml
     ├── .env # git-ignored
