@@ -1,7 +1,7 @@
-[mysqld] 
-bind-address = 0.0.0.0
-port = 3306
-datadir = /var/lib/mysql
-socket = /var/run/mysql/mysqld.sock
-log-error = /var/log/mysql/error.log
-pid-file = /var/run/mysqld/mysqld.pid
+[mysqld] # the sectio read by the server daemon 
+bind-address = 0.0.0.0 # listens on all network interfaces
+port = 3306 # TCP Port
+user = mysql
+datadir = /var/lib/mysql # where database files live
+socket = /var/run/mysqld/mysqld.sock # Unix socket used for connections
+pid-file = /var/run/mysqld/mysqld.pid # file holding the daemon's PID
