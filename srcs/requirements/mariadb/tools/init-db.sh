@@ -42,7 +42,7 @@ fi
 chown mysql:mysql "$DATADIR" /run/mysqld
 
 # Use a temporary server with networking disabled for first-time database provisioning.
-mysqld --user=mysql --datadir="$DATADIR" --socket="$SOCKET" --skip-networking &
+mariadbd --user=mysql --datadir="$DATADIR" --socket="$SOCKET" --skip-networking &
 server_pid=$!
 
 attempt=0
@@ -77,4 +77,4 @@ mariadb-admin --socket="$SOCKET" --user=root --password="$MYSQL_ROOT_PASSWORD" s
 wait "$server_pid"
 
 # Replace the temporary server with MariaDB listening on the configured network port.
-exec mysqld --user=mysql --datadir="$DATADIR" --socket="$SOCKET"
+exec mariadbd --user=mysql --datadir="$DATADIR" --socket="$SOCKET"

@@ -29,10 +29,12 @@ RUN apt-get update && apt-get install -y \
     wget \
     unzip \
     && ln -s /usr/sbin/php-fpm8.2 /usr/local/bin/php-fpm \
+    && mkdir -p /run/php \
     && rm -rf /var/lib/apt/lists/*
 
-# Downloading the latest version of WP-CLI (WordPress Command Line Interface) and making it executable
-RUN wget -q https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+# Downloading WP-CLI (WordPress Command Line Interface) and making it executable
+ARG WP_CLI_VERSION=2.12.0
+RUN wget -q "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" \
       -O /usr/local/bin/wp \
     && chmod +x /usr/local/bin/wp \
     && php /usr/local/bin/wp --info

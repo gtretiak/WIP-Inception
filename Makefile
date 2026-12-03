@@ -1,4 +1,4 @@
-LOGIN ?= $(shell id -un)
+LOGIN ?= $(shell sed -n 's/^LOGIN=//p' srcs/.env 2>/dev/null)
 COMPOSE_FILE = srcs/docker-compose.yml
 DATA_DIR = /home/$(LOGIN)/data
 COMPOSE = LOGIN=$(LOGIN) docker compose --env-file srcs/.env -f $(COMPOSE_FILE)
