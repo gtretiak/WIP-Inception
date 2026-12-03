@@ -1,7 +1,7 @@
 #!/bin/bash
-set -e
+set -e # Abort on errors
 
-WP_PATH="/var/www/html"
+WP_PATH="/var/www/html" # shorthand for the web root
 
 # Read password from secret file
 if [ -n "$WORDPRESS_DB_PASSWORD_FILE" ] && [ -f "$WORDPRESS_DB_PASSWORD_FILE" ]; then
@@ -14,15 +14,15 @@ echo "Setting up WordPress..."
 # Download and configure WordPress if not present
 if [ ! -f "$WP_PATH/wp-config.php" ]; then
     echo "Downloading WordPress..."
-    wget -q https://wordpress.org/latest.tar.gz -O /tmp/wordpress.tar.gz
-    tar -xzf /tmp/wordpress.tar.gz -C /tmp
+    wget -q https://wordpress.org/latest.tar.gz -O /tmp/wordpress.tar.gz # Download WordPress
+    tar -xzf /tmp/wordpress.tar.gz -C /tmp # Unpack WordPress into /tmp
     rm /tmp/wordpress.tar.gz
 
-    # Copy only missing files (avoid overwriting existing content)
-    cp -rn /tmp/wordpress/* "$WP_PATH" || true
+    # Copy only missing files
+    cp -rn /tmp/wordpress/* "$WP_PATH" || true # Copy files without overwriting existing ones
     rm -rf /tmp/wordpress
 
-    # Fetch security salts from WordPress API
+    # Fetch random security keys from wordpress.org
     WP_SALTS=$(wget -qO- https://api.wordpress.org/secret-key/1.1/salt/)
 
     # Create wp-config.php
@@ -50,6 +50,7 @@ EOF
     # Set secure permissions
     find "$WP_PATH" -type d -exec chmod 750 {} \;
     find "$WP_PATH" -type f -exec chmod 640 {} \;
+    # Making PHP the owner
     chown -R www-data:www-data "$WP_PATH"
 
     echo "WordPress setup complete."
@@ -58,4 +59,4 @@ else
 fi
 
 echo "Starting PHP-FPM..."
-exec php-fpm8.2 -F
+exec php-fpm8.2 -F # Run PHP-FPM in the foreground as PID 1

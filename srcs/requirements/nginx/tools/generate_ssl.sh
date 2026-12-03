@@ -1,7 +1,7 @@
 #!/bin/bash
-set -e
+set -e # Abort on errors
 
-# Ensure SSL directory exists
+# Ensuring SSL directory exists
 mkdir -p /etc/nginx/ssl
 
 # Default domain if not provided
@@ -11,13 +11,17 @@ mkdir -p /etc/nginx/ssl
 if [ ! -f /etc/nginx/ssl/nginx.crt ]; then
     echo "Generating self-signed SSL certificate for ${DOMAIN_NAME}..."
 
+    # New self-signed cert, no passphrase on the key (-nodes), valid 365 days, 2048-bit RSA key
+    # -keyout shows where to write key,
+    # -out shows where to write cert
+    # -subj is a certificate identity
     openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
         -keyout /etc/nginx/ssl/nginx.key \
         -out /etc/nginx/ssl/nginx.crt \
         -subj "/C=US/ST=State/L=City/O=Organization/CN=${DOMAIN_NAME}"
 
-    chmod 600 /etc/nginx/ssl/nginx.key
-    chmod 644 /etc/nginx/ssl/nginx.crt
+    chmod 600 /etc/nginx/ssl/nginx.key # Key must stay private (only readable by owner)
+    chmod 644 /etc/nginx/ssl/nginx.crt # Cert is public
 
     echo "SSL certificate generated at /etc/nginx/ssl/"
 else
@@ -28,6 +32,9 @@ fi
 echo "Testing nginx configuration..."
 nginx -t
 echo "Nginx configuration test passed."
+
+# Replace DOMAIN_NAME in nginx configuration template
+envsubst '${DOMAIN_NAME}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 
 # Start nginx in foreground (PID 1)
 echo "Starting Nginx..."

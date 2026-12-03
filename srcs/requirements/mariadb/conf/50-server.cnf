@@ -1,6 +1,6 @@
 [mysqld] # the sectio read by the server daemon 
 bind-address = 0.0.0.0 # listens on all network interfaces
-port = 3306 # TCP Port
+port = 3306 # Private TCP Port reachable by containers on inception only
 user = mysql
 datadir = /var/lib/mysql # where database files live
 socket = /var/run/mysqld/mysqld.sock # Unix socket used for connections

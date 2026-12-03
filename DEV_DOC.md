@@ -45,8 +45,8 @@
    WP_TITLE=Inception
    WP_ADMIN_USER=gtretiak_boss # must NOT contain admin/administrator
    WP_ADMIN_EMAIL=gtretiak@student.42.fr
-   WP_USER=editor1
-   WP_USER_EMAIL=editor1@student.42.fr
+   WP_USER=gtretiak
+   WP_USER_EMAIL=gtretiak@student.42.fr
    ```
 3. **`secrets/*.txt`**: one password per file, value only, no trailing spaces. Create them manually; they are never committed.
 4. Make sure `.gitignore` contains `srcs/.env` and `secrets/` **before the first commit**.
@@ -112,5 +112,5 @@ docker exec wordpress ps -o pid,cmd 1                 # PID 1 must be php-fpm
 - Each service runs in the foreground as PID 1: entrypoint scripts end with `exec`. No `tail -f`, `sleep infinity`, `while true`, or `bash` as main process.
 - No passwords in Dockerfiles, scripts, or Git. Use `.env` for settings and secrets for passwords.
 - No `network_mode: host`, `links:`, or `--link`; the `networks:` section is mandatory.
-- Only NGINX publishes a port: `443:443`.
+- Only NGINX publishes a port: `443:443`, where the first one is the host port, and the second one is the container port
 - After editing a Dockerfile or script, rebuild with `docker compose -f srcs/docker-compose.yml up -d --build <service>`. After editing config copied into the image, a rebuild is required too.

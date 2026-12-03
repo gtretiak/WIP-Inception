@@ -4,7 +4,7 @@ FROM debian:bookworm
 # 1st layer - Refreshing the package, installing MariaDB server and cleaning up apt cache to reduce image size
 RUN apt-get update && apt-get install -y mariadb-server && rm -rf /var/lib/apt/lists/*
 
-# creating the directory for the socket and PID file and setting permissions for MariaDB
+# creating the directory for MariaDB to store its socket and PID file + changing ownership + setting permissions
 RUN mkdir -p /var/run/mysqld && chown -R mysql:mysql /var/run/mysqld && chmod 755 /var/run/mysqld
 
 # replacing the configuration file

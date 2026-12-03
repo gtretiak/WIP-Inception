@@ -1,20 +1,22 @@
 #!/bin/bash
-set -e
+set -e # Abort on errors
 echo "Initializing MariaDB database..."
 
 # Check if the database directory exists; if not, initialize the database
-if [ ! -d "/var/lib/mariadb/${MYSQL_DATABASE}" ]; then
+if [ ! -d "/var/lib/mysql/${MYSQL_DATABASE}" ]; then
     echo "Initializing database: ${MYSQL_DATABASE} with user: ${MYSQL_USER}"
-    mariadb-install-db --user=mysql --datadir=/var/lib/mariadb chown -R mysql:mysql /var/lib/mariadb
+    mkdir -p /var/lib/mysql /run/mysqld
+    chown -R mysql:mysql /var/lib/mysql /run/mysqld
+    mariadb-install-db --user=mysql --datadir=/var/lib/mysql
     
 # Start the server (no networking for setup)
     echo "Starting temporary MariaDB server for setup..."
-    mariadb --skip-networking --socket=/run/mysqld/mysqld.sock --user=mysql &
+    mysqld --user=mysql --datadir=/var/lib/mysql --socket=/run/mysqld/mysqld.sock --skip-networking &
     pid="$!" # saving the PID
     
 # Wait for MariaDB to be ready
     echo "Waiting for MariaDB to be ready..."
-    until mariadb_admin --socket=/run/mysqld/mysqld.sock ping >/dev/null 2>&1; do
+    until mariadb-admin --socket=/run/mysqld/mysqld.sock ping --silent >/dev/null 2>&1; do
 	    sleep 1
     done
     echo "MariaDB is ready!"
@@ -40,4 +42,4 @@ fi
 
 # Start MariaDB normally (with networking)
 echo "Initialization complete. Starting MariaDB..."
-exec mysqld --user=mysql --datadir=/var/lib/mariadb --socket=/run/mysqld/mysqld.sock                        # becomes PID 1
+exec mysqld --user=mysql --datadir=/var/lib/mysql --socket=/run/mysqld/mysqld.sock                        # becomes PID 1

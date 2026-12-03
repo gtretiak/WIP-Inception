@@ -1,14 +1,15 @@
+LOGIN = $(shell whoami)
 COMPOSE_FILE = srcs/docker-compose.yml
-DATA_DIR = /home/$(USER)/data
+DATA_DIR = /home/$(LOGIN)/data
 
 .PHONY: all build up down start stop clean fclean re
 
-all: build up
+all: build
 
 # Build images and start containers
-build:	$(DATA_DIR)/{mariadb,wordpress}
-	mkdir -p $(DATA_DIR)/{mariadb,wordpress} \
- 	docker compose -f $(COMPOSE_FILE) build
+build:	
+	mkdir -p $(DATA_DIR)/mariadb $(DATA_DIR)/wordpress \
+ 	docker compose -f $(COMPOSE_FILE) up -d --build
 
 # Start containers in detached mode
 up:
