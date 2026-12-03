@@ -18,7 +18,8 @@ if [ ! -f /etc/nginx/ssl/nginx.crt ]; then
     openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
         -keyout /etc/nginx/ssl/nginx.key \
         -out /etc/nginx/ssl/nginx.crt \
-        -subj "/C=US/ST=State/L=City/O=Organization/CN=${DOMAIN_NAME}"
+        -subj "/C=US/ST=State/L=City/O=Organization/CN=${DOMAIN_NAME}" \
+        -addext "subjectAltName=DNS:${DOMAIN_NAME}"
 
     chmod 600 /etc/nginx/ssl/nginx.key # Key must stay private (only readable by owner)
     chmod 644 /etc/nginx/ssl/nginx.crt # Cert is public
@@ -28,13 +29,13 @@ else
     echo "SSL certificate already exists. Skipping generation."
 fi
 
+# Replace DOMAIN_NAME in nginx configuration template
+envsubst '${DOMAIN_NAME}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
+
 # Test nginx configuration before starting
 echo "Testing nginx configuration..."
 nginx -t
 echo "Nginx configuration test passed."
-
-# Replace DOMAIN_NAME in nginx configuration template
-envsubst '${DOMAIN_NAME}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 
 # Start nginx in foreground (PID 1)
 echo "Starting Nginx..."

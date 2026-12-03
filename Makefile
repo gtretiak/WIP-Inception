@@ -1,39 +1,40 @@
-LOGIN = $(shell whoami)
+LOGIN ?= $(shell id -un)
 COMPOSE_FILE = srcs/docker-compose.yml
 DATA_DIR = /home/$(LOGIN)/data
+COMPOSE = LOGIN=$(LOGIN) docker compose --env-file srcs/.env -f $(COMPOSE_FILE)
 
 .PHONY: all build up down start stop clean fclean re
 
-all: build
+all: up
 
-# Build images and start containers
-build:	
-	mkdir -p $(DATA_DIR)/mariadb $(DATA_DIR)/wordpress \
- 	docker compose -f $(COMPOSE_FILE) up -d --build
+# Build the service images.
+build:
+	$(COMPOSE) build
 
-# Start containers in detached mode
+# Create the host paths required by the named volumes, then build and start the stack.
 up:
-	docker compose -f $(COMPOSE_FILE) up -d
+	mkdir -p "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
+	$(COMPOSE) up -d --build
 
-# Start containers without building
+# Start containers without rebuilding.
 start:
-	docker compose -f $(COMPOSE_FILE) start
+	$(COMPOSE) start
 
-# Stop and remove containers, networks, and volumes
+# Stop and remove containers and network while keeping data.
 down:
-	docker compose -f $(COMPOSE_FILE) down
+	$(COMPOSE) down
 
-# Stop containers without removing them
+# Stop containers without removing them.
 stop:
-	docker compose -f $(COMPOSE_FILE) stop
+	$(COMPOSE) stop
 
-# Remove containers, networks, images, and volumes
+# Remove containers, networks, images, and named volumes.
 clean:
-	docker compose -f $(COMPOSE_FILE) down --rmi all --volumes	
+	$(COMPOSE) down --rmi all --volumes
 
-# Remove all data and prune Docker system
+# Remove only this project's persisted data.
 fclean: clean
-	sudo rm -rf $(DATA_DIR)/*
-	docker system prune -af
+	sudo rm -rf -- "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 
+# Rebuild the stack from scratch.
 re: fclean all

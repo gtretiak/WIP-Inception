@@ -1,45 +1,80 @@
 #!/bin/bash
-set -e # Abort on errors
-echo "Initializing MariaDB database..."
+set -e
 
-# Check if the database directory exists; if not, initialize the database
-if [ ! -d "/var/lib/mysql/${MYSQL_DATABASE}" ]; then
-    echo "Initializing database: ${MYSQL_DATABASE} with user: ${MYSQL_USER}"
-    mkdir -p /var/lib/mysql /run/mysqld
-    chown -R mysql:mysql /var/lib/mysql /run/mysqld
-    mariadb-install-db --user=mysql --datadir=/var/lib/mysql
-    
-# Start the server (no networking for setup)
-    echo "Starting temporary MariaDB server for setup..."
-    mysqld --user=mysql --datadir=/var/lib/mysql --socket=/run/mysqld/mysqld.sock --skip-networking &
-    pid="$!" # saving the PID
-    
-# Wait for MariaDB to be ready
-    echo "Waiting for MariaDB to be ready..."
-    until mariadb-admin --socket=/run/mysqld/mysqld.sock ping --silent >/dev/null 2>&1; do
-	    sleep 1
-    done
-    echo "MariaDB is ready!"
-    
-# Run setup SQL: create database and users
-    echo "Running setup SQL..."
-	mariadb --socket=/run/mysqld/mysqld.sock -u root << EOF
-	ALTER USER 'root'@'localhost' IDENTIFIED BY '${MYSQL_ROOT_PASSWORD}';
-	CREATE DATABASE IF NOT EXISTS ${MYSQL_DATABASE};
-	CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%' IDENTIFIED BY '${MYSQL_PASSWORD}';
-	GRANT ALL PRIVILEGES ON ${MYSQL_DATABASE}.* TO '${MYSQL_USER}'@'%';
-	FLUSH PRIVILEGES;
-EOF
+: "${MYSQL_DATABASE:?MYSQL_DATABASE is required}"
+: "${MYSQL_USER:?MYSQL_USER is required}"
+: "${MYSQL_PASSWORD_FILE:?MYSQL_PASSWORD_FILE is required}"
+: "${MYSQL_ROOT_PASSWORD_FILE:?MYSQL_ROOT_PASSWORD_FILE is required}"
 
-# Shut down temporary server
-echo "Shutting down temporary MariaDB..."
-mariadb_admin --socket=/run/mysqld/mysqld.sock -u root -p"${MYSQL_ROOT_PASSWORD}" shutdown
+read_secret() {
+    if [ ! -s "$1" ]; then
+        echo "Missing or empty secret file: $1" >&2
+        exit 1
+    fi
+    cat "$1"
+}
 
-# Wait for shutdown
-wait "$pid" || true
+# Read Docker secrets from their mounted files.
+MYSQL_PASSWORD=$(read_secret "$MYSQL_PASSWORD_FILE")
+MYSQL_ROOT_PASSWORD=$(read_secret "$MYSQL_ROOT_PASSWORD_FILE")
 
+for identifier in "$MYSQL_DATABASE" "$MYSQL_USER"; do
+    case "$identifier" in
+        *[!A-Za-z0-9_]*|'')
+            echo "MYSQL_DATABASE and MYSQL_USER may contain only letters, digits, and underscores." >&2
+            exit 1
+            ;;
+    esac
+done
+
+MYSQL_PASSWORD_SQL=$(printf '%s' "$MYSQL_PASSWORD" | sed "s/'/''/g")
+MYSQL_ROOT_PASSWORD_SQL=$(printf '%s' "$MYSQL_ROOT_PASSWORD" | sed "s/'/''/g")
+
+DATADIR=/var/lib/mysql
+SOCKET=/run/mysqld/mysqld.sock
+
+mkdir -p "$DATADIR" /run/mysqld
+# Initialize system tables only when this data directory has not been initialized.
+if [ ! -d "$DATADIR/mysql" ]; then
+    chown -R mysql:mysql "$DATADIR" /run/mysqld
+    mariadb-install-db --user=mysql --datadir="$DATADIR"
+fi
+chown mysql:mysql "$DATADIR" /run/mysqld
+
+# Use a temporary server with networking disabled for first-time database provisioning.
+mysqld --user=mysql --datadir="$DATADIR" --socket="$SOCKET" --skip-networking &
+server_pid=$!
+
+attempt=0
+# Wait for the temporary server's local socket to respond before provisioning.
+until mariadb-admin --socket="$SOCKET" ping --silent >/dev/null 2>&1; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 60 ] || ! kill -0 "$server_pid" 2>/dev/null; then
+        echo "Temporary MariaDB server failed to start." >&2
+        exit 1
+    fi
+    sleep 1
+done
+
+if mariadb --socket="$SOCKET" --user=root --execute='SELECT 1' >/dev/null 2>&1; then
+    mariadb_args=(--socket="$SOCKET" --user=root)
+else
+    mariadb_args=(--socket="$SOCKET" --user=root --password="$MYSQL_ROOT_PASSWORD")
 fi
 
-# Start MariaDB normally (with networking)
-echo "Initialization complete. Starting MariaDB..."
-exec mysqld --user=mysql --datadir=/var/lib/mysql --socket=/run/mysqld/mysqld.sock                        # becomes PID 1
+mariadb "${mariadb_args[@]}" <<EOF
+# Escape password quotes above and disable backslash escapes for predictable SQL literals.
+SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES';
+CREATE DATABASE IF NOT EXISTS \`${MYSQL_DATABASE}\`;
+CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%' IDENTIFIED BY '${MYSQL_PASSWORD_SQL}';
+ALTER USER '${MYSQL_USER}'@'%' IDENTIFIED BY '${MYSQL_PASSWORD_SQL}';
+GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.* TO '${MYSQL_USER}'@'%';
+ALTER USER 'root'@'localhost' IDENTIFIED BY '${MYSQL_ROOT_PASSWORD_SQL}';
+FLUSH PRIVILEGES;
+EOF
+
+mariadb-admin --socket="$SOCKET" --user=root --password="$MYSQL_ROOT_PASSWORD" shutdown
+wait "$server_pid"
+
+# Replace the temporary server with MariaDB listening on the configured network port.
+exec mysqld --user=mysql --datadir="$DATADIR" --socket="$SOCKET"

@@ -80,12 +80,17 @@ srcs/
 - Credentials are never written in Dockerfiles or committed to Git: passwords are Docker secrets, other settings are in .env.
 
 ## Resources:
+### to read:
 https://www.freecodecamp.org/news/docker-vs-vm-key-differences-you-should-know/
 https://en.wikipedia.org/wiki/Copy-on-write?ref=devopscube.com
 https://araq.notion.site/Docker-Fundamentals-266a28f6376749b1935e3c2c91bf0333
 https://ostechnix.com/getting-started-with-docker/
 https://ostechnix.com/a-brief-introduction-to-dockerfile/
 https://tomd.xyz/why-containers-wont-talk/
+
+### to watch:
+https://youtu.be/HG6yIjZapSA?si=5nEqIeqBXWQYc3P1
+https://youtu.be/WoZobj2Ruj0?si=6DISNgKWCKIDJ5lU
 
 ## Use of AI
 AI (Claude) was used to:

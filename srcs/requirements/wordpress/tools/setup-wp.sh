@@ -1,62 +1,83 @@
 #!/bin/bash
-set -e # Abort on errors
+set -e
 
-WP_PATH="/var/www/html" # shorthand for the web root
+WP_PATH=/var/www/html
 
-# Read password from secret file
-if [ -n "$WORDPRESS_DB_PASSWORD_FILE" ] && [ -f "$WORDPRESS_DB_PASSWORD_FILE" ]; then
-    WORDPRESS_DB_PASSWORD=$(cat "$WORDPRESS_DB_PASSWORD_FILE")
-    export WORDPRESS_DB_PASSWORD
+# Require the non-secret settings and secret file paths provided by Compose.
+: "${WORDPRESS_DB_NAME:?WORDPRESS_DB_NAME is required}"
+: "${WORDPRESS_DB_USER:?WORDPRESS_DB_USER is required}"
+: "${WORDPRESS_DB_HOST:?WORDPRESS_DB_HOST is required}"
+: "${WORDPRESS_DB_PASSWORD_FILE:?WORDPRESS_DB_PASSWORD_FILE is required}"
+: "${WP_TITLE:?WP_TITLE is required}"
+: "${WP_URL:?WP_URL is required}"
+: "${WP_ADMIN_USER:?WP_ADMIN_USER is required}"
+: "${WP_ADMIN_PASSWORD_FILE:?WP_ADMIN_PASSWORD_FILE is required}"
+: "${WP_ADMIN_EMAIL:?WP_ADMIN_EMAIL is required}"
+: "${WP_USER:?WP_USER is required}"
+: "${WP_USER_PASSWORD_FILE:?WP_USER_PASSWORD_FILE is required}"
+: "${WP_USER_EMAIL:?WP_USER_EMAIL is required}"
+
+read_secret() {
+    if [ ! -s "$1" ]; then
+        echo "Missing or empty secret file: $1" >&2
+        exit 1
+    fi
+    cat "$1"
+}
+
+# Read credentials from Docker secret mounts; never place passwords in the image.
+DB_PASSWORD=$(read_secret "$WORDPRESS_DB_PASSWORD_FILE")
+ADMIN_PASSWORD=$(read_secret "$WP_ADMIN_PASSWORD_FILE")
+USER_PASSWORD=$(read_secret "$WP_USER_PASSWORD_FILE")
+
+case "${WP_ADMIN_USER,,}" in
+    *admin*)
+        echo "WP_ADMIN_USER must not contain 'admin' or 'administrator'." >&2
+        exit 1
+        ;;
+esac
+
+mkdir -p "$WP_PATH"
+
+# Download WordPress only when the persistent web volume does not contain its core files.
+if [ ! -f "$WP_PATH/wp-includes/version.php" ]; then
+    wp core download --path="$WP_PATH" --allow-root
 fi
 
-echo "Setting up WordPress..."
-
-# Download and configure WordPress if not present
+# Keep an existing config and installation intact across container restarts.
 if [ ! -f "$WP_PATH/wp-config.php" ]; then
-    echo "Downloading WordPress..."
-    wget -q https://wordpress.org/latest.tar.gz -O /tmp/wordpress.tar.gz # Download WordPress
-    tar -xzf /tmp/wordpress.tar.gz -C /tmp # Unpack WordPress into /tmp
-    rm /tmp/wordpress.tar.gz
-
-    # Copy only missing files
-    cp -rn /tmp/wordpress/* "$WP_PATH" || true # Copy files without overwriting existing ones
-    rm -rf /tmp/wordpress
-
-    # Fetch random security keys from wordpress.org
-    WP_SALTS=$(wget -qO- https://api.wordpress.org/secret-key/1.1/salt/)
-
-    # Create wp-config.php
-    cat > "$WP_PATH/wp-config.php" << EOF
-<?php
-define('DB_NAME', '${WORDPRESS_DB_NAME}');
-define('DB_USER', '${WORDPRESS_DB_USER}');
-define('DB_PASSWORD', '${WORDPRESS_DB_PASSWORD}');
-define('DB_HOST', '${WORDPRESS_DB_HOST}');
-define('DB_CHARSET', 'utf8');
-define('DB_COLLATE', '');
-
-\$table_prefix = '${WORDPRESS_TABLE_PREFIX:-wp_}';
-
-${WP_SALTS}
-
-define('WP_DEBUG', false);
-
-if ( !defined('ABSPATH') )
-    define('ABSPATH', __DIR__ . '/');
-
-require_once ABSPATH . 'wp-settings.php';
-EOF
-
-    # Set secure permissions
-    find "$WP_PATH" -type d -exec chmod 750 {} \;
-    find "$WP_PATH" -type f -exec chmod 640 {} \;
-    # Making PHP the owner
-    chown -R www-data:www-data "$WP_PATH"
-
-    echo "WordPress setup complete."
-else
-    echo "WordPress already initialized, skipping setup."
+    wp config create \
+        --dbname="$WORDPRESS_DB_NAME" \
+        --dbuser="$WORDPRESS_DB_USER" \
+        --dbpass="$DB_PASSWORD" \
+        --dbhost="$WORDPRESS_DB_HOST" \
+        --dbprefix="${WORDPRESS_TABLE_PREFIX:-wp_}" \
+        --skip-check \
+        --path="$WP_PATH" \
+        --allow-root
 fi
 
-echo "Starting PHP-FPM..."
-exec php-fpm8.2 -F # Run PHP-FPM in the foreground as PID 1
+# Install the site once, then add the regular account only if it is missing.
+if ! wp core is-installed --path="$WP_PATH" --allow-root >/dev/null 2>&1; then
+    wp core install \
+        --url="$WP_URL" \
+        --title="$WP_TITLE" \
+        --admin_user="$WP_ADMIN_USER" \
+        --admin_password="$ADMIN_PASSWORD" \
+        --admin_email="$WP_ADMIN_EMAIL" \
+        --skip-email \
+        --path="$WP_PATH" \
+        --allow-root
+fi
+
+if ! wp user get "$WP_USER" --field=ID --path="$WP_PATH" --allow-root >/dev/null 2>&1; then
+    wp user create "$WP_USER" "$WP_USER_EMAIL" \
+        --role=author \
+        --user_pass="$USER_PASSWORD" \
+        --path="$WP_PATH" \
+        --allow-root
+fi
+
+# PHP-FPM runs in the foreground as PID 1 so the container receives stop signals.
+chown -R www-data:www-data "$WP_PATH"
+exec php-fpm8.2 -F

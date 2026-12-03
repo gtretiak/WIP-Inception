@@ -15,20 +15,27 @@ FROM debian:bookworm
 # unzip - Utility for extracting ZIP files
 # ln - Convenience symlink
 RUN apt-get update && apt-get install -y \
-    php8.2-fpm \ 
-    php8.2-mysql \ 
-    php8.2-cli \ 
-    php8.2-curl \ 
-    php8.2-gd \ 
-    php8.2-mbstring \ 
-    php8.2-xml \ 
-    php8.2-soap \ 
-    php8.2-intl \ 
-    php8.2-zip \ 
-    wget \ 
-    unzip \ 
-    && ln -s /usr/sbin/php-fpm8.2 /usr/local/bin/php-fpm \ 
+    ca-certificates \
+    php8.2-fpm \
+    php8.2-mysql \
+    php8.2-cli \
+    php8.2-curl \
+    php8.2-gd \
+    php8.2-mbstring \
+    php8.2-xml \
+    php8.2-soap \
+    php8.2-intl \
+    php8.2-zip \
+    wget \
+    unzip \
+    && ln -s /usr/sbin/php-fpm8.2 /usr/local/bin/php-fpm \
     && rm -rf /var/lib/apt/lists/*
+
+# Downloading the latest version of WP-CLI (WordPress Command Line Interface) and making it executable
+RUN wget -q https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+      -O /usr/local/bin/wp \
+    && chmod +x /usr/local/bin/wp \
+    && php /usr/local/bin/wp --info
 
 # Creating WordPress directory
 WORKDIR /var/www/html
@@ -37,7 +44,7 @@ WORKDIR /var/www/html
 COPY conf/www.conf /etc/php/8.2/fpm/pool.d/
 
 # Copying the WordPress setup script into the container and making it executable
-COPY tools/setup_wp.sh /usr/local/bin/setup-wp.sh
+COPY tools/setup-wp.sh /usr/local/bin/setup-wp.sh
 RUN chmod +x /usr/local/bin/setup-wp.sh
 
 EXPOSE 9000
