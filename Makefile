@@ -1,4 +1,8 @@
 LOGIN ?= $(shell sed -n 's/^LOGIN=//p' srcs/.env 2>/dev/null)
+ifeq ($(strip $(LOGIN)),)
+$(error LOGIN is missing or empty in srcs/.env)
+endif
+
 COMPOSE_FILE = srcs/docker-compose.yml
 DATA_DIR = /home/$(LOGIN)/data
 COMPOSE = LOGIN=$(LOGIN) docker compose --env-file srcs/.env -f $(COMPOSE_FILE)

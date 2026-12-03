@@ -54,16 +54,18 @@
 Secrets are declared in `docker-compose.yml` and appear in containers as files under `/run/secrets/<secret_name>`. Scripts read them, e.g. `DB_PASS=$(cat /run/secrets/db_password)`.
 
 ## 2. Build and launch
+Run Make commands from the repository root. The Makefile reads `LOGIN` from `srcs/.env` and passes it to Docker Compose. It determines the host data directory `/home/<login>/data`.
 
-### Makefile targets (All targets should be listed under `.PHONY`)
+### Makefile targets
 
-1) `make` / `make all` / `make up` - Creates the host data directories, builds the images, starts the stack in the background. Underlying command: `mkdir -p /home/gtretiak/data/{mariadb,wordpress}` then `docker compose -f srcs/docker-compose.yml up -d --build`
-2) `make down` - Stops and removes containers and network; volumes and data are kept. Underlying command: `docker compose -f srcs/docker-compose.yml down`
-3) `make stop` - Stops containers without removing them. Underlying command: `docker compose -f srcs/docker-compose.yml stop`
-4) `make start` - Restarts stopped containers. Underlying command: `docker compose -f srcs/docker-compose.yml start`
-5) `make clean` - Removes containers, network, volumes, and the project's images. Underlying command: `docker compose -f srcs/docker-compose.yml down --rmi all --volumes`
-6) `make fclean` - `clean` plus deletes the persisted data on the host and prunes unused Docker objects. Underlying command: `clean`, then `sudo rm -rf /home/gtretiak/data/*` and `docker system prune -af`
-7) `make re` - Full rebuild from zero. Underlying command: `fclean` then `all`
+1) `make` / `make all` / `make up` - Creates the host data directories (`/home/<login>/data/mariadb` and `/home/<login>/data/wordpress`), builds the images, starts the stack in the background (detached mode). Underlying command: `mkdir -p /home/<login>/data/{mariadb,wordpress}` then `docker compose --env-file srcs/.env -f srcs/docker-compose.yml up -d --build`
+2) `make build` - Builds the service images without starting the containers. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml build`
+3) `make stop` - Stops containers without removing them. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml stop`
+4) `make start` - Restarts existing stopped containers without rebuilding. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml start`
+5) `make down` - Stops and removes containers and network; volumes and persistent data are kept. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml down`
+6) `make clean` - Removes containers, network, volumes, and the project's images. The host data directories are kept. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml down --rmi all --volumes`
+7) `make fclean` - `clean` plus irreversibly deletes the persisted data on the host (`/home/<login>/data/mariadb` and `/home/<login>/data/wordpress`). Underlying command: `clean`, then `sudo rm -rf /home/<login>/data/*`
+8) `make re` - Full rebuild from zero. Underlying command: `fclean` then `all`
 
 ## 3. Useful commands
 
