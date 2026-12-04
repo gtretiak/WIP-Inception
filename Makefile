@@ -6,7 +6,6 @@ ifeq ($(strip $(LOGIN)),)
 $(error LOGIN is missing or empty in srcs/.env) 
 endif
 
-
 COMPOSE_FILE = srcs/docker-compose.yml
 DATA_DIR = /home/$(LOGIN)/data
 COMPOSE = docker compose --env-file srcs/.env -f $(COMPOSE_FILE)
@@ -20,9 +19,8 @@ all: up
 build:
 	$(COMPOSE) build
 
-# Create the host paths required by the named volumes (if they don't exist), then build and start the stack in the detached mode (in the background).
+# Build and start the stack in the detached mode (in the background).
 up:
-	mkdir -p "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 	$(COMPOSE) up -d --build
 
 # Start containers without rebuilding.
@@ -43,7 +41,7 @@ clean:
 
 # Remove the project's persisted data.
 fclean: clean
-	rm -rf -- "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
+	sudo rm -rf -- "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 
 # Rebuild the stack from scratch.
 re: fclean all

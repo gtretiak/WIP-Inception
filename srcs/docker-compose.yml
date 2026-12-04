@@ -1,3 +1,4 @@
+name: inception
 services:
   mariadb:
     build:
@@ -73,16 +74,8 @@ networks:
 volumes:
   mariadb_data:
     driver: local # default driver for named volumes, which stores the volume data in a part of the host filesystem managed by Docker.
-    driver_opts: # Store the Docker named volume at the required host path.
-      type: none # filesystem type for the mount.
-      o: bind # use a bind mount, connecting a particular directory on the host filesystem to a location inside a container.
-      device: /home/${LOGIN}/data/mariadb # actual host directory to mount
   wordpress_data:
     driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: /home/${LOGIN}/data/wordpress
 
 secrets:
   db_password:
