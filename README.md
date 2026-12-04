@@ -91,6 +91,9 @@ https://tomd.xyz/why-containers-wont-talk/
 ### to watch:
 https://youtu.be/HG6yIjZapSA?si=5nEqIeqBXWQYc3P1
 https://youtu.be/WoZobj2Ruj0?si=6DISNgKWCKIDJ5lU
+https://youtu.be/gAkwW2tuIqE?is=7JA6A-R2NpDayQcV
+https://youtu.be/DQdB7wFEygo?is=VAFAkzaFsVtO48ES
+https://youtu.be/pg19Z8LL06w?is=dNRQUH8Xgq1LBf4-
 
 ## Use of AI
 AI (Claude) was used to:

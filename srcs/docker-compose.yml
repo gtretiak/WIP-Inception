@@ -6,18 +6,18 @@ services:
     container_name: mariadb # Fixed container name (also its DNS name)
     restart: unless-stopped # Restart after crashes and reboots unless stopped manually with `docker compose stop`
     env_file: .env # Inject variables
-    secrets: [db_password, db_root_password] # Mount the secrets at /run/secrets/<name>
-    volumes: [mariadb_data:/var/lib/mysql] # Attach a named volume to a path
+    secrets: [db_password, db_root_password] # Mount the secrets at /run/secrets/<name> (standard Linux runtime data)
+    volumes: [mariadb_data:/var/lib/mysql] # Attach a named volume to a directory inside the container
     networks: [inception] # Join the user-defined bridge network
     healthcheck:
       # Check a real database query using the mounted application credentials.
       test:
-        - CMD-SHELL
+        - CMD-SHELL # execute the following command in a shell inside the container with double dollar signs to escape the variables for evaluation by shell inside the container; SELECT 1 is a simple query that doesn't modify anything and returns a single row with the value 1, which is used to check if the database is responsive and accepting queries (both stdout and stderr go to /dev/null).
         - MYSQL_PWD="$$(cat /run/secrets/db_password)" mariadb --protocol=tcp --host=127.0.0.1 --user="$${MYSQL_USER}" --database="$${MYSQL_DATABASE}" --execute='SELECT 1' >/dev/null 2>&1
-      interval: 5s
-      timeout: 3s
+      interval: 5s # Docker performs the healthcheck every five seconds.
+      timeout: 3s # Each healthcheck must finish within 3 seconds (if it takes longer, it's considered unsuccessful).
       retries: 20
-      start_period: 30s
+      start_period: 30s # Startup grace period since MariaDB might need some time to initialize its database files and become ready.
   wordpress:
     build:
       context: ./requirements/wordpress
@@ -27,8 +27,8 @@ services:
     depends_on: # Wait until MariaDB accepts application queries.
       mariadb:
         condition: service_healthy
-    env_file: .env
-    environment:
+    env_file: .env # Loads variables from a file and passes them into a container.
+    environment: # Lets you explicitly define the environment variables for a particular service.
       WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
       WORDPRESS_DB_USER: ${MYSQL_USER}
       WORDPRESS_DB_HOST: mariadb
@@ -46,7 +46,7 @@ services:
     volumes: [wordpress_data:/var/www/html]
     networks: [inception]
     healthcheck:
-      # Confirm PHP-FPM accepts FastCGI connections.
+      # Confirm PHP-FPM accepts FastCGI connections through a simple PHP script that uses 's' variable and fsockopen(host, port) function.
       test: ["CMD-SHELL", "php -r '$$s = @fsockopen(\"127.0.0.1\", 9000); exit($$s ? 0 : 1);'"]
       interval: 5s
       timeout: 3s
@@ -72,11 +72,11 @@ networks:
 
 volumes:
   mariadb_data:
-    driver: local
+    driver: local # default driver for named volumes, which stores the volume data in a part of the host filesystem managed by Docker.
     driver_opts: # Store the Docker named volume at the required host path.
-      type: none
-      o: bind
-      device: /home/${LOGIN}/data/mariadb
+      type: none # filesystem type for the mount.
+      o: bind # use a bind mount, connecting a particular directory on the host filesystem to a location inside a container.
+      device: /home/${LOGIN}/data/mariadb # actual host directory to mount
   wordpress_data:
     driver: local
     driver_opts:
