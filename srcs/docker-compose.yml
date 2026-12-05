@@ -69,13 +69,24 @@ services:
 
 networks:
   inception:
+    name: inception
     driver: bridge
 
 volumes:
   mariadb_data:
+    name: mariadb_data
     driver: local # default driver for named volumes, which stores the volume data in a part of the host filesystem managed by Docker.
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/${LOGIN}/data/mariadb
   wordpress_data:
+    name: wordpress_data
     driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/${LOGIN}/data/wordpress
 
 secrets:
   db_password:

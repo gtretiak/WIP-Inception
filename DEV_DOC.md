@@ -18,7 +18,7 @@
 ├── .gitignore # must list srcs/.env and secrets/
 ├── secrets/ # git-ignored
 │   ├── wp_credentials_admin.txt # WordPress administrator password
-│   |── wp_credentials_user.txt # password of the WordPress user
+│   ├── wp_credentials_user.txt # password of the WordPress user
 │   ├── db_password.txt # MariaDB password of the WordPress DB user
 │   └── db_root_password.txt # MariaDB root password
 └── srcs/
@@ -33,21 +33,7 @@
 ### Configuration files
 
 1. **Hosts entry** (root): `127.0.0.1 gtretiak.42.fr` in `/etc/hosts`.
-2. **`srcs/.env`** (non-sensitive variables), for example:
-   ```
-   DOMAIN_NAME=gtretiak.42.fr
-
-   # MariaDB
-   MYSQL_DATABASE=wordpress
-   MYSQL_USER=wp_user
-
-   # WordPress
-   WP_TITLE=Inception
-   WP_ADMIN_USER=gtretiak_boss # must NOT contain admin/administrator
-   WP_ADMIN_EMAIL=gtretiak@student.42.fr
-   WP_USER=gtretiak
-   WP_USER_EMAIL=gtretiak@student.42.fr
-   ```
+2. **`srcs/.env`** (non-sensitive variables): copy srcs/.env.example
 3. **`secrets/*.txt`**: one password per file, value only, no trailing spaces. Create them manually; they are never committed.
 4. Make sure `.gitignore` contains `srcs/.env` and `secrets/` **before the first commit**.
 
@@ -58,13 +44,13 @@ Run Make commands from the repository root. The Makefile reads `LOGIN` from `src
 
 ### Makefile targets
 
-1) `make` / `make all` / `make up` - Creates the host data directories (`/home/<login>/data/mariadb` and `/home/<login>/data/wordpress`), builds the images, starts the stack in the background (detached mode). Underlying command: `mkdir -p /home/<login>/data/{mariadb,wordpress}` then `docker compose --env-file srcs/.env -f srcs/docker-compose.yml up -d --build`
+1) `make` / `make all` / `make up` - Creates the host data directories (`/home/<login>/data/mariadb` and `/home/<login>/data/wordpress`), builds the images, starts the stack in the background (detached mode). Underlying command: `mkdir -p "/home/<login>/data/mariadb" "/home/<login>/data/wordpress"` then `docker compose --env-file srcs/.env -f srcs/docker-compose.yml up -d --build`
 2) `make build` - Builds the service images without starting the containers. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml build`
 3) `make stop` - Stops containers without removing them. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml stop`
 4) `make start` - Restarts existing stopped containers without rebuilding. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml start`
 5) `make down` - Stops and removes containers and network; volumes and persistent data are kept. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml down`
 6) `make clean` - Removes containers, network, volumes, and the project's images. The host data directories are kept. Underlying command: `docker compose --env-file srcs/.env -f srcs/docker-compose.yml down --rmi all --volumes`
-7) `make fclean` - `clean` plus irreversibly deletes the persisted data on the host (`/home/<login>/data/mariadb` and `/home/<login>/data/wordpress`). Underlying command: `clean`, then `sudo rm -rf /home/<login>/data/*`
+7) `make fclean` - `clean` plus irreversibly deletes the persisted data on the host (`/home/<login>/data/mariadb` and `/home/<login>/data/wordpress`). Underlying command: `clean`, then `sudo rm -rf -- /home/<login>/data/mariadb /home/<login>/data/wordpress`
 8) `make re` - Full rebuild from zero. Underlying command: `fclean` then `all`
 
 ## 3. Useful commands
@@ -91,12 +77,12 @@ docker network inspect inception
 
 **Checks**
 ```
-docker exec -it mariadb mariadb -u root -p            # open the DB shell
+docker exec -it mariadb mariadb -u root -p                  # open the DB shell
 > SHOW DATABASES;
 > SELECT user, host FROM mysql.user;
-openssl s_client -connect gtretiak.42.fr:443 -tls1_2  # works
-openssl s_client -connect gtretiak.42.fr:443 -tls1_1  # must fail
-docker exec wordpress ps -o pid,cmd 1                 # PID 1 must be php-fpm
+openssl s_client -connect gtretiak.42.fr:443 -tls1_2        # works
+openssl s_client -connect gtretiak.42.fr:443 -tls1_1        # must fail
+docker exec wordpress cat /proc/1/cmdline | tr '\0' ' '     # PID 1 must be php-fpm
 ```
 
 ## 4. Where data is stored and how it persists

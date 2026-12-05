@@ -17,7 +17,7 @@ The goal is to create a LEMP stack:
 Every component of the stack communicates with each other.
 
 ## Architecture (three-tier web system):
-User Browser
+```User Browser
      |
      | HTTPS (public port 443)
      v
@@ -30,7 +30,7 @@ User Browser
      | SQL protocol (private port 3306)
      v
 3) MariaDB - data layer (database, storage and SQL parsing)
-
+```
 ## Responsibilities:
 NGINX handles external communication and TLS
 WordPress and PHP-FPM handle application logic
@@ -44,22 +44,22 @@ Two named volumes are used: mariadb_data (the database) and wordpress_data (the 
 ## Instructions
 
 ### Prerequisites
-A Linux virtual machine with Docker Engine, the Docker Compose plugin, make and git
-The line 127.0.0.1 gtretiak.42.fr in /etc/hosts
+- A Linux virtual machine with Docker Engine, the Docker Compose plugin, make and git
+- The line 127.0.0.1 gtretiak.42.fr in /etc/hosts
 
 ### Run the project
-Clone the repository.
-Create the secrets in secrets/ and fill in srcs/.env (both are git-ignored; see DEV_DOC.md).
-Run make to build the images and start the containers.
-Open https://gtretiak.42.fr (accept the self-signed certificate warning).
+1. Clone the repository.
+2. Create the secrets in secrets/ and fill in srcs/.env (both are git-ignored; see DEV_DOC.md).
+3. Run make to build the images and start the containers.
+4. Open https://gtretiak.42.fr (accept the self-signed certificate warning).
 
-Other useful targets: make down, make stop, make start, make clean, make fclean, make re.
+Other useful targets: make build, make up, make down, make stop, make start, make clean, make fclean, make re.
 
 ### Documentation
 USER_DOC.md: how to use and check the stack (for users and administrators)
 DEV_DOC.md: how to set up, build, and maintain the project (for developers)
 ### Project description
-
+```
 Makefile - builds and manages the whole stack
 secrets/ - passwords (git-ignored)
 srcs/
@@ -69,7 +69,7 @@ srcs/
         mariadb/ - Dockerfile, conf/, tools/ (init script)
         nginx/ - Dockerfile, conf/, tools/
         wordpress/ - Dockerfile, conf/, tools/ (setup script)
-
+```
 ### Main design choices
 - Base image: Debian 12 "bookworm", the penultimate stable Debian release, pinned explicitly (never latest). Debian was chosen for its larger documentation base and standard apt packages.
 - One service per container, one Dockerfile per service, image name equal to service name.
@@ -79,7 +79,7 @@ srcs/
 - WordPress is installed automatically with WP-CLI on first start, and the script skips installation if it is already done, so restarts are idempotent.
 - Credentials are never written in Dockerfiles or committed to Git: passwords are Docker secrets, other settings are in .env.
 
-## Resources:
+## Resources
 ### to read:
 
 Docker vs Virtual Machine (VM) - https://www.freecodecamp.org/news/docker-vs-vm-key-differences-you-should-know/
@@ -100,8 +100,7 @@ Learn Docker in 7 Easy Steps - Full Beginner's Tutorial - https://youtu.be/gAkwW
 The Only Docker Tutorial You Need To Get Started - https://youtu.be/DQdB7wFEygo?is=VAFAkzaFsVtO48ES
 Docker Compose Tutorial - https://youtu.be/HG6yIjZapSA?si=5nEqIeqBXWQYc3P1
 
-
-## Use of AI
+### use of AI:
 AI (Claude, ChatGPT) was used to:
 get an overview of the project and to clarify concepts (PID 1, daemons, ENTRYPOINT vs CMD, named volumes with driver_opts, secrets);
 review the README and draft the structure of USER_DOC.md and DEV_DOC.md.

@@ -21,6 +21,7 @@ build:
 
 # Build and start the stack in the detached mode (in the background).
 up:
+	mkdir -p "$(DATA_DIR)/mariadb" "$(DATA_DIR)/wordpress"
 	$(COMPOSE) up -d --build
 
 # Start containers without rebuilding.

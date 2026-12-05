@@ -45,7 +45,7 @@ The certificate is self-signed, so the browser shows a security warning the firs
 
 ## 5. Check that the services are running
 
-1. **Containers up:**
+1. **Containers mariadb and wordpress should be healthy:**
    ```
    docker compose -f srcs/docker-compose.yml ps
    ```
@@ -55,7 +55,7 @@ The certificate is self-signed, so the browser shows a security warning the firs
    ```
    curl -k -I https://gtretiak.42.fr
    ```
-   Expect `HTTP/1.1 200 OK` (or a 301/302 redirect). The `-k` flag accepts the self-signed certificate.
+   Expect `HTTP/2 200` (or a 301/302 redirect). The `-k` flag accepts the self-signed certificate.
 
 3. **Old protocols/HTTP refused:**
    ```
