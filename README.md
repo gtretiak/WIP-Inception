@@ -81,22 +81,28 @@ srcs/
 
 ## Resources:
 ### to read:
-https://www.freecodecamp.org/news/docker-vs-vm-key-differences-you-should-know/
-https://en.wikipedia.org/wiki/Copy-on-write?ref=devopscube.com
-https://araq.notion.site/Docker-Fundamentals-266a28f6376749b1935e3c2c91bf0333
-https://ostechnix.com/getting-started-with-docker/
-https://ostechnix.com/a-brief-introduction-to-dockerfile/
-https://tomd.xyz/why-containers-wont-talk/
+
+Docker vs Virtual Machine (VM) - https://www.freecodecamp.org/news/docker-vs-vm-key-differences-you-should-know/
+Docker Fundamentals - https://araq.notion.site/Docker-Fundamentals-266a28f6376749b1935e3c2c91bf0333
+Docker Commands - https://ostechnix.com/getting-started-with-docker/
+How To Build Custom Docker Image Using Dockerfile - https://ostechnix.com/a-brief-introduction-to-dockerfile/
+Why won't my containers talk to each other?! - https://tomd.xyz/why-containers-wont-talk/
+
+### guides:
+Docker NGINX + WordPress + MariaDB Tutorial - https://dev.to/alejiri/docker-nginx-wordpress-mariadb-tutorial-inception42-1eok
+A Guide to Dockerizing Your First Infrastructure( PART I) - https://devabdilah.medium.com/inception-42-a-comprehensive-guide-to-dockerizing-your-first-infrastructure-part-i-bd7d4bdc13e6
 
 ### to watch:
-https://youtu.be/HG6yIjZapSA?si=5nEqIeqBXWQYc3P1
-https://youtu.be/WoZobj2Ruj0?si=6DISNgKWCKIDJ5lU
-https://youtu.be/gAkwW2tuIqE?is=7JA6A-R2NpDayQcV
-https://youtu.be/DQdB7wFEygo?is=VAFAkzaFsVtO48ES
-https://youtu.be/pg19Z8LL06w?is=dNRQUH8Xgq1LBf4-
+Docker Crash Course for Absolute Beginners [NEW] - https://youtu.be/pg19Z8LL06w?si=ZXg9TU0vnBTC6LKP
+Learn Docker in 2026 - Complete Roadmap Beginner to Pro - https://youtu.be/zFa9_K8BS8I?si=Z9_QHGxscHa8GFFH
+Docker Explained - https://youtu.be/WoZobj2Ruj0?si=6DISNgKWCKIDJ5lU
+Learn Docker in 7 Easy Steps - Full Beginner's Tutorial - https://youtu.be/gAkwW2tuIqE?is=7JA6A-R2NpDayQcV
+The Only Docker Tutorial You Need To Get Started - https://youtu.be/DQdB7wFEygo?is=VAFAkzaFsVtO48ES
+Docker Compose Tutorial - https://youtu.be/HG6yIjZapSA?si=5nEqIeqBXWQYc3P1
+
 
 ## Use of AI
-AI (Claude) was used to:
+AI (Claude, ChatGPT) was used to:
 get an overview of the project and to clarify concepts (PID 1, daemons, ENTRYPOINT vs CMD, named volumes with driver_opts, secrets);
 review the README and draft the structure of USER_DOC.md and DEV_DOC.md.
 

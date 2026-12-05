@@ -1,25 +1,33 @@
-# base image, pinned, no latest version
+# Every instruction (FROM, RUN, COPY...) adds a layer to the image cached by Docker
+# Rarely-changing steps (like installing packages) come first
+# Often-changing steps (scripts and config) come last: it led to rebuilding the last layers only, not the whole image.
+
+# MariaDB is a normal Linux program that needs as its base image a minimal Debian root filesystem with libraries, shell tools, and apt package manager
 FROM debian:bookworm
 
-# 1st layer - Refreshing the package, installing MariaDB server and cleaning up apt cache to reduce image size
+# 1st layer - Refreshing the package, installing MariaDB server
+# -y stands for immediate "yes" to all apt's questions
+# we clean up apt cache with all package names and versions to reduce image size, because we need this to install the program only
 RUN apt-get update && apt-get install -y mariadb-server && rm -rf /var/lib/apt/lists/*
 
-# 2nd layer - creating the directory for MariaDB to store its socket and PID file + changing ownership + setting permissions
+# 2nd layer - creating the directory for MariaDB server to store its socket and PID file + changing ownership + setting permissions
 RUN mkdir -p /var/run/mysqld && chown -R mysql:mysql /var/run/mysqld && chmod 755 /var/run/mysqld
 
-# 3rd layer - replacing the configuration file
+# 3rd layer - replacing the configuration file: first goes SOURCE (our file), then - DESTINATION (shipped by the base image)
 COPY conf/50-server.cnf /etc/mysql/mariadb.conf.d/
 
-# 4th layer - initialization script into the container
+# 4th layer - placing our initialization script into the container with locally added programs
 COPY tools/init-db.sh /usr/local/bin/
 
 # 5th layer - making the script executable
 RUN chmod +x /usr/local/bin/init-db.sh
 
-# setting the entrypoint in an exec form to the MariaDB server (always runs on start)
+# Running the script directly through the exec form (script runs on the container startup and exists on its stop)
+# Script becomes the container's main process (PID 1).
+# Without square brackets it'd be executed through shell, so PID 1 would be shell, not MariaDB server which would miss signals
 ENTRYPOINT ["init-db.sh"]
 
-# exposing the default port
+# documenting the default port (it's not published)
 EXPOSE 3306
 
 # Usually filesystem layers:
